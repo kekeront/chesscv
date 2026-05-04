@@ -29,11 +29,24 @@ class JobState:
     tracker: GameTracker = field(default_factory=GameTracker)
     # Slice-based diff detector — populated lazily once we have a tracker board.
     move_detector: MoveDetector | None = None
+    # When True, the next sampled frame's piece classifier output will be used
+    # to SEED the engine's starting board (so the legal-move filter has a real
+    # mid-game basis instead of the standard chess opening). Cleared after seed.
+    needs_init_position: bool = True
+    # Bumped whenever manual_corners changes; pipeline drops cached_warp.
+    corners_revision: int = 0
 
     def __post_init__(self) -> None:
         # Wire the detector to the tracker's board so they share state.
         if self.move_detector is None:
             self.move_detector = MoveDetector(board=self.tracker.board)
+
+    def reset_move_detector(self) -> None:
+        """Drop the stable reference and re-arm the initial-position seed.
+        Called when manual_corners changes — the previous warp is invalid."""
+        self.move_detector = MoveDetector(board=self.tracker.board)
+        self.corners_revision += 1
+        self.needs_init_position = True
 
 
 class JobRegistry:

@@ -152,6 +152,17 @@ class VideoPipeline:
         board, _ = detections_to_board(dets)
         annotated_b64 = _annotate_success(frame_bgr, current_warp, dets)
 
+        # ---- INITIAL POSITION SEED (camera-driven, mid-game support) -----
+        # On the first sampled frame after corners are locked, take whatever
+        # the piece classifier sees as the literal starting board. From now
+        # on, legal-move enumeration runs against THIS position rather than
+        # the standard chess opening.
+        if job.needs_init_position and dets:
+            per_square = detections_to_squares(dets)
+            if per_square:
+                job.tracker.set_initial_position(per_square)
+                job.needs_init_position = False
+
         # ---- DIFF-BASED MOVE DETECTION (source of truth) -----------------
         # We don't trust the piece classifier for game logic — it hallucinates
         # under perspective. Instead we ask: did any squares' contents change

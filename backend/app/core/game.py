@@ -198,6 +198,56 @@ class GameTracker:
         return rec
 
     # -----------------------------------------------------------------
+    # Initial position seed (camera-driven, mid-game support)
+    # -----------------------------------------------------------------
+    def set_initial_position(
+        self,
+        per_square: dict[chess.Square, str],
+        turn: chess.Color = chess.WHITE,
+    ) -> None:
+        """Reset the engine board to a custom starting position derived from
+        the piece classifier's first-frame output. Used when the video starts
+        mid-game so that legal-move enumeration has a real basis.
+
+        ``per_square`` maps chess.Square → FEN piece symbol (P/N/B/R/Q/K
+        upper for white, lower for black).
+        """
+        self.board.clear()
+        for sq, sym in per_square.items():
+            try:
+                self.board.set_piece_at(sq, chess.Piece.from_symbol(sym))
+            except ValueError:
+                continue
+        self.board.turn = turn
+        # Wipe castling/EP/halfmove state — without the original game's history
+        # we can't infer rights, so disable them.
+        self.board.castling_rights = chess.BB_EMPTY
+        self.board.ep_square = None
+        self.board.halfmove_clock = 0
+        self.board.fullmove_number = 1
+
+        # Rebuild the PGN with FEN + SetUp headers so the export reflects the
+        # custom start.
+        new_game = chess.pgn.Game()
+        new_game.headers["Event"] = "Chess Vision Live Capture"
+        new_game.headers["Site"] = "chess-vision"
+        new_game.headers["Date"] = datetime.now(timezone.utc).strftime("%Y.%m.%d")
+        new_game.headers["White"] = "?"
+        new_game.headers["Black"] = "?"
+        new_game.headers["Result"] = "*"
+        new_game.headers["FEN"] = self.board.fen()
+        new_game.headers["SetUp"] = "1"
+        self.pgn_game = new_game
+        self.pgn_node = new_game
+        self.moves = []
+        self._history.clear()
+        self._last_committed = _board_to_dict(self.board)
+        log.info(
+            "GameTracker: initial position set from camera (%d pieces, FEN=%s)",
+            len(per_square), self.board.fen(),
+        )
+
+    # -----------------------------------------------------------------
     # Export
     # -----------------------------------------------------------------
     def to_pgn(self) -> str:

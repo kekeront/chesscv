@@ -104,9 +104,15 @@ async def get_preview(job_id: str) -> Response:
 
 @router.post("/jobs/{job_id}/corners")
 async def set_corners(job_id: str, payload: CornersPayload) -> dict[str, bool]:
-    """Lock board corners for a job. The pipeline uses these on every frame."""
+    """Lock board corners for a job. The pipeline uses these on every frame.
+
+    Resets the move detector and re-arms the camera-driven initial-position
+    seed — any state acquired against the prior (auto-detected) warp is now
+    invalid.
+    """
     job = registry.get(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Unknown job")
     job.manual_corners = list(payload.corners)
+    job.reset_move_detector()
     return {"ok": True}
