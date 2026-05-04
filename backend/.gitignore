@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+data/uploads/*
+!data/uploads/.gitkeep
+weights/*
+!weights/.gitkeep
+*.pt
+*.onnx
+.env

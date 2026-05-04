@@ -1,0 +1,12 @@
+{
+  "name": "@chess-vision/backend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "FastAPI shim so Turborepo can drive the Python backend alongside the Next.js frontend.",
+  "scripts": {
+    "dev": "uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8001",
+    "build": "echo 'no-op (Python service)'",
+    "typecheck": "uv run pyright",
+    "install:py": "uv sync"
+  }
+}
